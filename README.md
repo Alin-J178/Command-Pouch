@@ -1,6 +1,10 @@
 # Command-Pouch
 A configurable client-side command menu for Minecraft Fabric.
 
+## Source Notice
+
+This repository contains the source corresponding to the released Command Pouch v1.0.0. The project was reconstructed from the final working release to preserve the latest version of the mod.
+
 # Command Pouch
 
 Command Pouch is a client-side Fabric mod that lets players save commands and run them from a configurable in-game menu.
