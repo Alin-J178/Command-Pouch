@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "commandpouch",
+  "version": "1.0.0",
+  "name": "Command Pouch V1",
+  "description": "A configurable client-side command menu.",
+  "authors": [
+    {
+      "name": "Kodari"
+    },
+    {
+      "name": "Alin"
+    }
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.kodari.commandpouch.CommandPouchClient"
+    ],
+    "modmenu": [
+      "com.kodari.commandpouch.CommandPouchModMenu"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "icon": "assets/commandpouch/icon.png"
+}
