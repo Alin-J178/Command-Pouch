@@ -1,226 +1,259 @@
 package com.kodari.commandpouch;
 
 import java.util.List;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
 
-public final class CommandPouchScreen extends class_437 {
-   private int selectedCategory;
-   private double commandScroll;
-   private double categoryScroll;
+public final class CommandPouchScreen extends CommandPouchBaseScreen {
+    private int selectedCategory;
+    private double commandScroll;
+    private double categoryScroll;
 
-   public CommandPouchScreen() {
-      super(class_2561.method_43470(CommandPouchConfig.get().title));
-   }
+    public CommandPouchScreen() {
+        super(Component.literal(CommandPouchConfig.get().title));
+    }
 
-   protected void method_25426() {
-      this.method_37067();
-      CommandPouchConfig.Config var1 = CommandPouchConfig.get();
-      List var2 = var1.categories;
-      CommandPouchConfig.UiSettings var3 = var1.ui;
-      if (this.selectedCategory >= var2.size()) {
-         this.selectedCategory = Math.max(0, var2.size() - 1);
-      }
+    @Override
+    protected void init() {
+        clearWidgets();
+        CommandPouchConfig.Config config = CommandPouchConfig.get();
+        List<CommandPouchConfig.Category> categories = config.categories;
+        CommandPouchConfig.UiSettings ui = config.ui;
 
-      this.categoryScroll = Math.min(this.categoryScroll, this.getMaxCategoryScroll());
-      this.commandScroll = Math.min(this.commandScroll, this.getMaxCommandScroll());
-      int var4 = this.getPanelLeft();
-      int var5 = this.getPanelTop();
-      int var6 = this.getContentTop();
-      int var7 = this.getContentBottom();
-      int var8 = this.getCategoryWidth();
+        if (selectedCategory >= categories.size()) {
+            selectedCategory = Math.max(0, categories.size() - 1);
+        }
 
-      for(int var9 = 0; var9 < var2.size(); ++var9) {
-         int var10 = (int)((double)(var6 + var9 * (var3.buttonHeight + var3.spacing)) - this.categoryScroll);
-         if (var10 >= var6 && var10 + var3.buttonHeight <= var7) {
-            CommandPouchConfig.Category var11 = (CommandPouchConfig.Category)var2.get(var9);
-            class_4185 var13 = class_4185.method_46430(class_2561.method_43470(var11.name), (var2x) -> {
-               this.selectedCategory = var9;
-               this.commandScroll = (double)0.0F;
-               this.method_25426();
-            }).method_46434(var4 + 8, var10, var8 - 12, var3.buttonHeight).method_46431();
-            var13.field_22763 = var9 != this.selectedCategory;
-            this.method_37063(var13);
-         }
-      }
+        categoryScroll = Math.min(categoryScroll, getMaxCategoryScroll());
+        commandScroll = Math.min(commandScroll, getMaxCommandScroll());
 
-      if (!var2.isEmpty()) {
-         List var19 = ((CommandPouchConfig.Category)var2.get(this.selectedCategory)).commands;
-         int var21 = this.getCommandButtonWidth();
-         int var23 = this.getCommandColumnCount();
-         int var12 = var3.buttonHeight + var3.spacing;
+        int panelLeft = getPanelLeft();
+        int panelTop = getPanelTop();
+        int contentTop = getContentTop();
+        int contentBottom = getContentBottom();
+        int categoryWidth = getCategoryWidth();
 
-         for(int var26 = 0; var26 < var19.size(); ++var26) {
-            int var14 = var26 / var23;
-            int var15 = var26 % var23;
-            int var16 = this.getContentLeft() + var15 * (var21 + var3.spacing);
-            int var17 = (int)((double)(this.getContentTop() + var14 * var12) - this.commandScroll);
-            if (var17 >= this.getContentTop() && var17 + var3.buttonHeight <= this.getContentBottom()) {
-               CommandPouchConfig.CommandButton var18 = (CommandPouchConfig.CommandButton)var19.get(var26);
-               this.method_37063(class_4185.method_46430(class_2561.method_43470(var18.label), (var2x) -> this.executeCommand(var18.command)).method_46434(var16, var17, var21, var3.buttonHeight).method_46431());
+        for (int i = 0; i < categories.size(); i++) {
+            int y = (int) (contentTop + i * (ui.buttonHeight + ui.spacing) - categoryScroll);
+            if (y >= contentTop && y + ui.buttonHeight <= contentBottom) {
+                int categoryIndex = i;
+                CommandPouchConfig.Category category = categories.get(i);
+                Button button = Button.builder(Component.literal(category.name), ignored -> {
+                    selectedCategory = categoryIndex;
+                    commandScroll = 0.0;
+                    rebuildWidgets();
+                }).bounds(panelLeft + 8, y, categoryWidth - 12, ui.buttonHeight).build();
+                button.active = i != selectedCategory;
+                addRenderableWidget(button);
             }
-         }
-      }
+        }
 
-      int var20 = var5 + this.getPanelHeight() - 8 - var3.buttonHeight;
-      int var22 = Math.max(1, this.getPanelWidth() - 24 - var3.spacing * 2);
-      int var24 = Math.max(50, Math.min(var3.buttonWidth, var22 / 3));
-      int var25 = var3.buttonHeight;
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Delete"), (var1x) -> class_310.method_1551().method_1507(new CommandPouchDeleteScreen(this))).method_46434(var4 + 8, var5 + 8, var24, var25).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Settings"), (var1x) -> class_310.method_1551().method_1507(new CommandPouchSettingsScreen(this))).method_46434(var4 + 8, var20, var24, var25).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Add Cmd"), (var1x) -> class_310.method_1551().method_1507(new CommandPouchQuickAddScreen(this, this.selectedCategory))).method_46434(var4 + 8 + var24 + var3.spacing, var20, var24, var25).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Cancel"), (var1x) -> this.method_25419()).method_46434(var4 + this.getPanelWidth() - 8 - var24, var20, var24, var25).method_46431());
-   }
+        if (!categories.isEmpty()) {
+            List<CommandPouchConfig.CommandButton> commands = categories.get(selectedCategory).commands;
+            int buttonWidth = getCommandButtonWidth();
+            int columns = getCommandColumnCount();
+            int rowHeight = ui.buttonHeight + ui.spacing;
 
-   private void executeCommand(String var1) {
-      class_310 var2 = class_310.method_1551();
-      if (var2.field_1724 != null) {
-         String var3 = var1.trim();
-         if (var3.startsWith("/")) {
-            var3 = var3.substring(1);
-         }
+            for (int i = 0; i < commands.size(); i++) {
+                int row = i / columns;
+                int column = i % columns;
+                int x = getContentLeft() + column * (buttonWidth + ui.spacing);
+                int y = (int) (getContentTop() + row * rowHeight - commandScroll);
+                if (y >= getContentTop() && y + ui.buttonHeight <= getContentBottom()) {
+                    CommandPouchConfig.CommandButton command = commands.get(i);
+                    addRenderableWidget(Button.builder(
+                            Component.literal(command.label),
+                            ignored -> executeCommand(command.command)
+                    ).bounds(x, y, buttonWidth, ui.buttonHeight).build());
+                }
+            }
+        }
 
-         if (!var3.isEmpty()) {
-            var2.field_1724.field_3944.method_45730(var3);
-         }
-      }
+        int footerY = panelTop + getPanelHeight() - 8 - ui.buttonHeight;
+        int availableWidth = Math.max(1, getPanelWidth() - 24 - ui.spacing * 2);
+        int footerButtonWidth = Math.max(50, Math.min(ui.buttonWidth, availableWidth / 3));
+        int footerButtonHeight = ui.buttonHeight;
 
-      this.method_25419();
-   }
+        addRenderableWidget(Button.builder(Component.literal("Delete"), ignored ->
+                minecraft.gui.setScreen(new CommandPouchDeleteScreen(this))
+        ).bounds(panelLeft + 8, panelTop + 8, footerButtonWidth, footerButtonHeight).build());
 
-   public boolean method_25401(double var1, double var3, double var5, double var7) {
-      if (!(var1 < (double)this.getPanelLeft()) && !(var1 > (double)(this.getPanelLeft() + this.getPanelWidth())) && !(var3 < (double)this.getContentTop()) && !(var3 > (double)this.getContentBottom())) {
-         if (var1 < (double)this.getContentLeft()) {
-            this.categoryScroll = this.clampScroll(this.categoryScroll - var7 * this.getScrollStep(), this.getMaxCategoryScroll());
-         } else {
-            this.commandScroll = this.clampScroll(this.commandScroll - var7 * this.getScrollStep(), this.getMaxCommandScroll());
-         }
+        addRenderableWidget(Button.builder(Component.literal("Settings"), ignored ->
+                minecraft.gui.setScreen(new CommandPouchSettingsScreen(this))
+        ).bounds(panelLeft + 8, footerY, footerButtonWidth, footerButtonHeight).build());
 
-         this.method_25426();
-         return true;
-      } else {
-         return super.method_25401(var1, var3, var5, var7);
-      }
-   }
+        addRenderableWidget(Button.builder(Component.literal("Add Cmd"), ignored ->
+                minecraft.gui.setScreen(new CommandPouchQuickAddScreen(this, selectedCategory))
+        ).bounds(panelLeft + 8 + footerButtonWidth + ui.spacing, footerY, footerButtonWidth, footerButtonHeight).build());
 
-   private double getScrollStep() {
-      CommandPouchConfig.UiSettings var1 = CommandPouchConfig.get().ui;
-      return (double)(var1.buttonHeight + var1.spacing);
-   }
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), ignored -> onClose())
+                .bounds(panelLeft + getPanelWidth() - 8 - footerButtonWidth, footerY, footerButtonWidth, footerButtonHeight)
+                .build());
+    }
 
-   private double clampScroll(double var1, double var3) {
-      return Math.max((double)0.0F, Math.min(var3, var1));
-   }
+    private void executeCommand(String savedCommand) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null && client.getConnection() != null) {
+            String command = savedCommand.trim();
+            if (command.startsWith("/")) {
+                command = command.substring(1);
+            }
 
-   private double getMaxCategoryScroll() {
-      CommandPouchConfig.Config var1 = CommandPouchConfig.get();
-      int var2 = var1.categories.size() * (var1.ui.buttonHeight + var1.ui.spacing);
-      int var3 = this.getContentBottom() - this.getContentTop();
-      return (double)Math.max(0, var2 - var3);
-   }
+            if (!command.isEmpty()) {
+                client.getConnection().sendCommand(command);
+            }
+        }
 
-   private double getMaxCommandScroll() {
-      CommandPouchConfig.Config var1 = CommandPouchConfig.get();
-      if (!var1.categories.isEmpty() && !((CommandPouchConfig.Category)var1.categories.get(this.selectedCategory)).commands.isEmpty()) {
-         int var2 = this.getCommandColumnCount();
-         int var3 = (((CommandPouchConfig.Category)var1.categories.get(this.selectedCategory)).commands.size() + var2 - 1) / var2;
-         int var4 = var3 * (var1.ui.buttonHeight + var1.ui.spacing) - var1.ui.spacing;
-         int var5 = this.getContentBottom() - this.getContentTop();
-         return (double)Math.max(0, var4 - var5);
-      } else {
-         return (double)0.0F;
-      }
-   }
+        onClose();
+    }
 
-   private int getPanelWidth() {
-      return Math.min(CommandPouchConfig.get().ui.panelWidth, Math.max(1, this.field_22789 - 20));
-   }
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (mouseX < getPanelLeft()
+                || mouseX > getPanelLeft() + getPanelWidth()
+                || mouseY < getContentTop()
+                || mouseY > getContentBottom()) {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
 
-   private int getPanelHeight() {
-      return Math.min(CommandPouchConfig.get().ui.panelHeight, Math.max(1, this.field_22790 - 20));
-   }
+        if (mouseX < getContentLeft()) {
+            categoryScroll = clampScroll(categoryScroll - verticalAmount * getScrollStep(), getMaxCategoryScroll());
+        } else {
+            commandScroll = clampScroll(commandScroll - verticalAmount * getScrollStep(), getMaxCommandScroll());
+        }
 
-   private int getPanelLeft() {
-      return (this.field_22789 - this.getPanelWidth()) / 2;
-   }
+        rebuildWidgets();
+        return true;
+    }
 
-   private int getPanelTop() {
-      return (this.field_22790 - this.getPanelHeight()) / 2;
-   }
+    private double getScrollStep() {
+        CommandPouchConfig.UiSettings ui = CommandPouchConfig.get().ui;
+        return ui.buttonHeight + ui.spacing;
+    }
 
-   private int getCategoryWidth() {
-      return Math.min(120, Math.max(70, this.getPanelWidth() / 3));
-   }
+    private double clampScroll(double value, double maximum) {
+        return Math.max(0.0, Math.min(maximum, value));
+    }
 
-   private int getContentLeft() {
-      return this.getPanelLeft() + this.getCategoryWidth() + 10;
-   }
+    private double getMaxCategoryScroll() {
+        CommandPouchConfig.Config config = CommandPouchConfig.get();
+        int contentHeight = config.categories.size() * (config.ui.buttonHeight + config.ui.spacing);
+        int viewportHeight = getContentBottom() - getContentTop();
+        return Math.max(0, contentHeight - viewportHeight);
+    }
 
-   private int getContentTop() {
-      return this.getPanelTop() + 36;
-   }
+    private double getMaxCommandScroll() {
+        CommandPouchConfig.Config config = CommandPouchConfig.get();
+        if (config.categories.isEmpty() || config.categories.get(selectedCategory).commands.isEmpty()) {
+            return 0.0;
+        }
 
-   private int getContentBottom() {
-      CommandPouchConfig.UiSettings var1 = CommandPouchConfig.get().ui;
-      return this.getPanelTop() + this.getPanelHeight() - (var1.buttonHeight + 14);
-   }
+        int columns = getCommandColumnCount();
+        int rows = (config.categories.get(selectedCategory).commands.size() + columns - 1) / columns;
+        int contentHeight = rows * (config.ui.buttonHeight + config.ui.spacing) - config.ui.spacing;
+        int viewportHeight = getContentBottom() - getContentTop();
+        return Math.max(0, contentHeight - viewportHeight);
+    }
 
-   private int getCommandButtonWidth() {
-      CommandPouchConfig.UiSettings var1 = CommandPouchConfig.get().ui;
-      return Math.min(var1.buttonWidth, Math.max(1, this.getCommandAreaWidth()));
-   }
+    private int getPanelWidth() {
+        return Math.min(CommandPouchConfig.get().ui.panelWidth, Math.max(1, width - 20));
+    }
 
-   private int getCommandColumnCount() {
-      CommandPouchConfig.UiSettings var1 = CommandPouchConfig.get().ui;
-      int var2 = this.getCommandButtonWidth();
-      int var3 = this.getCommandAreaWidth();
-      int var4 = (var3 + var1.spacing) / (var2 + var1.spacing);
-      return Math.max(1, Math.min(var1.buttonsPerRow, var4));
-   }
+    private int getPanelHeight() {
+        return Math.min(CommandPouchConfig.get().ui.panelHeight, Math.max(1, height - 20));
+    }
 
-   private int getCommandAreaWidth() {
-      return Math.max(1, this.getPanelWidth() - this.getCategoryWidth() - 28);
-   }
+    private int getPanelLeft() {
+        return (width - getPanelWidth()) / 2;
+    }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
-      int var5 = this.getPanelLeft();
-      int var6 = this.getPanelTop();
-      int var7 = this.getPanelWidth();
-      int var8 = this.getPanelHeight();
-      int var9 = this.getCategoryWidth();
-      var1.method_25294(var5 - 2, var6 - 2, var5 + var7 + 2, var6 + var8 + 2, -10331307);
-      var1.method_25294(var5, var6, var5 + var7, var6 + var8, -3750202);
-      var1.method_25294(var5 + 4, var6 + 4, var5 + var7 - 4, var6 + var8 - 4, -13158601);
-      var1.method_25294(var5 + 6, this.getContentTop() - 3, var5 + var9, this.getContentBottom() + 3, -14079703);
-      var1.method_25294(this.getContentLeft() - 4, this.getContentTop() - 3, var5 + var7 - 8, this.getContentBottom() + 3, -14671840);
-      var1.method_27534(this.field_22793, class_2561.method_43470(CommandPouchConfig.get().title), this.field_22789 / 2, var6 + 10, 16777215);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Categories"), var5 + 10, var6 + 25, 13684944);
-      if (CommandPouchConfig.get().categories.isEmpty()) {
-         var1.method_27534(this.field_22793, class_2561.method_43470("No categories configured"), this.getContentLeft() + this.getCommandAreaWidth() / 2, this.getContentTop() + 20, 11184810);
-      } else if (((CommandPouchConfig.Category)CommandPouchConfig.get().categories.get(this.selectedCategory)).commands.isEmpty()) {
-         var1.method_27534(this.field_22793, class_2561.method_43470("No commands configured"), this.getContentLeft() + this.getCommandAreaWidth() / 2, this.getContentTop() + 20, 11184810);
-      }
+    private int getPanelTop() {
+        return (height - getPanelHeight()) / 2;
+    }
 
-      this.drawScrollbar(var1, this.getContentLeft() - 8, this.getContentTop(), this.getContentBottom(), this.getMaxCategoryScroll(), this.categoryScroll);
-      this.drawScrollbar(var1, var5 + var7 - 12, this.getContentTop(), this.getContentBottom(), this.getMaxCommandScroll(), this.commandScroll);
-      super.method_25394(var1, var2, var3, var4);
-   }
+    private int getCategoryWidth() {
+        return Math.min(120, Math.max(70, getPanelWidth() / 3));
+    }
 
-   private void drawScrollbar(class_332 var1, int var2, int var3, int var4, double var5, double var7) {
-      if (!(var5 <= (double)0.0F)) {
-         int var9 = var4 - var3;
-         int var10 = Math.max(12, var9 * var9 / (var9 + (int)var5));
-         int var11 = var9 - var10;
-         int var12 = var3 + (int)((double)var11 * (var7 / var5));
-         var1.method_25294(var2, var3, var2 + 4, var4, -15658735);
-         var1.method_25294(var2, var12, var2 + 4, var12 + var10, -5592406);
-      }
-   }
+    private int getContentLeft() {
+        return getPanelLeft() + getCategoryWidth() + 10;
+    }
 
-   public boolean method_25421() {
-      return false;
-   }
+    private int getContentTop() {
+        return getPanelTop() + 36;
+    }
+
+    private int getContentBottom() {
+        CommandPouchConfig.UiSettings ui = CommandPouchConfig.get().ui;
+        return getPanelTop() + getPanelHeight() - (ui.buttonHeight + 14);
+    }
+
+    private int getCommandButtonWidth() {
+        CommandPouchConfig.UiSettings ui = CommandPouchConfig.get().ui;
+        return Math.min(ui.buttonWidth, Math.max(1, getCommandAreaWidth()));
+    }
+
+    private int getCommandColumnCount() {
+        CommandPouchConfig.UiSettings ui = CommandPouchConfig.get().ui;
+        int buttonWidth = getCommandButtonWidth();
+        int areaWidth = getCommandAreaWidth();
+        int columns = (areaWidth + ui.spacing) / (buttonWidth + ui.spacing);
+        return Math.max(1, Math.min(ui.buttonsPerRow, columns));
+    }
+
+    private int getCommandAreaWidth() {
+        return Math.max(1, getPanelWidth() - getCategoryWidth() - 28);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+        int panelLeft = getPanelLeft();
+        int panelTop = getPanelTop();
+        int panelWidth = getPanelWidth();
+        int panelHeight = getPanelHeight();
+        int categoryWidth = getCategoryWidth();
+
+        graphics.fill(panelLeft - 2, panelTop - 2, panelLeft + panelWidth + 2, panelTop + panelHeight + 2, -10331307);
+        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, -3750202);
+        graphics.fill(panelLeft + 4, panelTop + 4, panelLeft + panelWidth - 4, panelTop + panelHeight - 4, -13158601);
+        graphics.fill(panelLeft + 6, getContentTop() - 3, panelLeft + categoryWidth, getContentBottom() + 3, -14079703);
+        graphics.fill(getContentLeft() - 4, getContentTop() - 3, panelLeft + panelWidth - 8, getContentBottom() + 3, -14671840);
+        graphics.centeredText(font, Component.literal(CommandPouchConfig.get().title), width / 2, panelTop + 10, 16777215);
+        graphics.centeredText(font, Component.literal("Categories"), panelLeft + 10, panelTop + 25, 13684944);
+
+        if (CommandPouchConfig.get().categories.isEmpty()) {
+            graphics.centeredText(font, Component.literal("No categories configured"),
+                    getContentLeft() + getCommandAreaWidth() / 2, getContentTop() + 20, 11184810);
+        } else if (CommandPouchConfig.get().categories.get(selectedCategory).commands.isEmpty()) {
+            graphics.centeredText(font, Component.literal("No commands configured"),
+                    getContentLeft() + getCommandAreaWidth() / 2, getContentTop() + 20, 11184810);
+        }
+
+        drawScrollbar(graphics, getContentLeft() - 8, getContentTop(), getContentBottom(),
+                getMaxCategoryScroll(), categoryScroll);
+        drawScrollbar(graphics, panelLeft + panelWidth - 12, getContentTop(), getContentBottom(),
+                getMaxCommandScroll(), commandScroll);
+        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+    }
+
+    private void drawScrollbar(GuiGraphicsExtractor graphics, int x, int top, int bottom,
+                               double maximum, double current) {
+        if (maximum <= 0.0) {
+            return;
+        }
+
+        int viewportHeight = bottom - top;
+        int thumbHeight = Math.max(12, viewportHeight * viewportHeight / (viewportHeight + (int) maximum));
+        int travel = viewportHeight - thumbHeight;
+        int thumbTop = top + (int) (travel * (current / maximum));
+        graphics.fill(x, top, x + 4, bottom, -15658735);
+        graphics.fill(x, thumbTop, x + 4, thumbTop + thumbHeight, -5592406);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
 }

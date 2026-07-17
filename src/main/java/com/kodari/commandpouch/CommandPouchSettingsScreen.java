@@ -1,159 +1,161 @@
 package com.kodari.commandpouch;
 
-import java.lang.reflect.Field;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
-import net.minecraft.class_2561;
-import net.minecraft.class_332;
-import net.minecraft.class_357;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
-public final class CommandPouchSettingsScreen extends class_437 {
-   private static final int PANEL_WIDTH = 440;
-   private static final int PANEL_HEIGHT = 300;
-   private final class_437 parent;
-   private int panelWidth;
-   private int panelHeight;
-   private int buttonWidth;
-   private int buttonHeight;
-   private int spacing;
-   private int buttonsPerRow;
+public final class CommandPouchSettingsScreen extends CommandPouchBaseScreen {
+    private static final int PANEL_WIDTH = 400;
+    private static final int PANEL_HEIGHT = 270;
 
-   public CommandPouchSettingsScreen(class_437 var1) {
-      super(class_2561.method_43470("Command Pouch Settings"));
-      this.parent = var1;
-      this.loadValues();
-   }
+    private final Screen parent;
+    private int panelWidth;
+    private int panelHeight;
+    private int buttonWidth;
+    private int buttonHeight;
+    private int spacing;
+    private int buttonsPerRow;
 
-   private void loadValues() {
-      CommandPouchConfig.UiSettings var1 = CommandPouchConfig.get().ui;
-      this.panelWidth = var1.panelWidth;
-      this.panelHeight = var1.panelHeight;
-      this.buttonWidth = var1.buttonWidth;
-      this.buttonHeight = var1.buttonHeight;
-      this.spacing = var1.spacing;
-      this.buttonsPerRow = var1.buttonsPerRow;
-   }
+    public CommandPouchSettingsScreen(Screen parent) {
+        super(Component.literal("Command Pouch Settings"));
+        this.parent = parent;
+        loadValues();
+    }
 
-   protected void method_25426() {
-      this.method_37067();
-      int var1 = this.getPanelLeft();
-      int var2 = this.getPanelTop();
-      int var3 = var2 + 44;
-      byte var4 = 30;
-      int var5 = var1 + 90;
-      short var6 = 220;
-      this.addIntegerSlider("Panel Width", var3, 180, 800, () -> this.panelWidth, (var1x) -> this.panelWidth = var1x, var5, var6);
-      this.addIntegerSlider("Panel Height", var3 + var4, 140, 600, () -> this.panelHeight, (var1x) -> this.panelHeight = var1x, var5, var6);
-      this.addIntegerSlider("Button Width", var3 + var4 * 2, 20, 400, () -> this.buttonWidth, (var1x) -> this.buttonWidth = var1x, var5, var6);
-      this.addIntegerSlider("Button Height", var3 + var4 * 3, 12, 40, () -> this.buttonHeight, (var1x) -> this.buttonHeight = var1x, var5, var6);
-      this.addIntegerSlider("Spacing", var3 + var4 * 4, 1, 30, () -> this.spacing, (var1x) -> this.spacing = var1x, var5, var6);
-      this.addIntegerSlider("Buttons Per Row", var3 + var4 * 5, 1, 8, () -> this.buttonsPerRow, (var1x) -> this.buttonsPerRow = var1x, var5, var6);
-      int var7 = var2 + 270 - 30;
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Reset"), (var1x) -> {
-         CommandPouchConfig.UiSettings var2 = CommandPouchConfig.defaultUiSettings();
-         this.panelWidth = var2.panelWidth;
-         this.panelHeight = var2.panelHeight;
-         this.buttonWidth = var2.buttonWidth;
-         this.buttonHeight = var2.buttonHeight;
-         this.spacing = var2.spacing;
-         this.buttonsPerRow = var2.buttonsPerRow;
-         this.method_25426();
-      }).method_46434(var1 + 12, var7, 95, 20).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Cancel"), (var1x) -> this.field_22787.method_1507(this.parent)).method_46434(var1 + 215, var7, 82, 20).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Save"), (var1x) -> this.saveAndClose()).method_46434(var1 + 305, var7, 82, 20).method_46431());
-   }
+    private void loadValues() {
+        CommandPouchConfig.UiSettings ui = CommandPouchConfig.get().ui;
+        panelWidth = ui.panelWidth;
+        panelHeight = ui.panelHeight;
+        buttonWidth = ui.buttonWidth;
+        buttonHeight = ui.buttonHeight;
+        spacing = ui.spacing;
+        buttonsPerRow = ui.buttonsPerRow;
+    }
 
-   private void addIntegerSlider(String var1, int var2, int var3, int var4, IntSupplier var5, IntConsumer var6, int var7, int var8) {
-      this.method_37063(new IntegerSliderWidget(var7, var2, var8, 20, var1, var3, var4, var5.getAsInt(), var6));
-   }
+    @Override
+    protected void init() {
+        clearWidgets();
+        int panelLeft = getPanelLeft();
+        int panelTop = getPanelTop();
+        int firstRowY = panelTop + 44;
+        int rowSpacing = 30;
+        int sliderLeft = panelLeft + 90;
+        int sliderWidth = 220;
 
-   private void saveAndClose() {
-      CommandPouchConfig.UiSettings var1 = new CommandPouchConfig.UiSettings();
-      var1.panelWidth = this.panelWidth;
-      var1.panelHeight = this.panelHeight;
-      var1.buttonWidth = this.buttonWidth;
-      var1.buttonHeight = this.buttonHeight;
-      var1.spacing = this.spacing;
-      var1.buttonsPerRow = this.buttonsPerRow;
-      CommandPouchConfig.saveUiSettings(var1);
-      this.field_22787.method_1507(this.parent);
-   }
+        addIntegerSlider("Panel Width", firstRowY, 180, 800,
+                () -> panelWidth, value -> panelWidth = value, sliderLeft, sliderWidth);
+        addIntegerSlider("Panel Height", firstRowY + rowSpacing, 140, 600,
+                () -> panelHeight, value -> panelHeight = value, sliderLeft, sliderWidth);
+        addIntegerSlider("Button Width", firstRowY + rowSpacing * 2, 20, 400,
+                () -> buttonWidth, value -> buttonWidth = value, sliderLeft, sliderWidth);
+        addIntegerSlider("Button Height", firstRowY + rowSpacing * 3, 12, 40,
+                () -> buttonHeight, value -> buttonHeight = value, sliderLeft, sliderWidth);
+        addIntegerSlider("Spacing", firstRowY + rowSpacing * 4, 1, 30,
+                () -> spacing, value -> spacing = value, sliderLeft, sliderWidth);
+        addIntegerSlider("Buttons Per Row", firstRowY + rowSpacing * 5, 1, 8,
+                () -> buttonsPerRow, value -> buttonsPerRow = value, sliderLeft, sliderWidth);
 
-   private int getPanelLeft() {
-      return (this.field_22789 - 400) / 2;
-   }
+        int footerY = panelTop + PANEL_HEIGHT - 30;
+        addRenderableWidget(Button.builder(Component.literal("Reset"), ignored -> {
+            CommandPouchConfig.UiSettings defaults = CommandPouchConfig.defaultUiSettings();
+            panelWidth = defaults.panelWidth;
+            panelHeight = defaults.panelHeight;
+            buttonWidth = defaults.buttonWidth;
+            buttonHeight = defaults.buttonHeight;
+            spacing = defaults.spacing;
+            buttonsPerRow = defaults.buttonsPerRow;
+            rebuildWidgets();
+        }).bounds(panelLeft + 12, footerY, 95, 20).build());
 
-   private int getPanelTop() {
-      return (this.field_22790 - 270) / 2;
-   }
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), ignored -> minecraft.gui.setScreen(parent))
+                .bounds(panelLeft + 215, footerY, 82, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Save"), ignored -> saveAndClose())
+                .bounds(panelLeft + 305, footerY, 82, 20).build());
+    }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
-      int var5 = this.getPanelLeft();
-      int var6 = this.getPanelTop();
-      var1.method_25294(var5 - 2, var6 - 2, var5 + 400 + 2, var6 + 270 + 2, -10331307);
-      var1.method_25294(var5, var6, var5 + 400, var6 + 270, -3750202);
-      var1.method_25294(var5 + 4, var6 + 4, var5 + 400 - 4, var6 + 270 - 4, -13158601);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Command Pouch Settings"), this.field_22789 / 2, var6 + 12, 16777215);
-      int var7 = var5 + 16;
-      var1.method_27535(this.field_22793, class_2561.method_43470("Panel Width"), var7, var6 + 50, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Panel Height"), var7, var6 + 80, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Button Width"), var7, var6 + 110, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Button Height"), var7, var6 + 140, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Spacing"), var7, var6 + 170, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Buttons Per Row"), var7, var6 + 200, 16777215);
-      super.method_25394(var1, var2, var3, var4);
-   }
+    private void addIntegerSlider(String label, int y, int minimum, int maximum,
+                                  IntSupplier getter, IntConsumer setter, int x, int width) {
+        addRenderableWidget(new IntegerSliderWidget(
+                x, y, width, 20, label, minimum, maximum, getter.getAsInt(), setter
+        ));
+    }
 
-   public boolean method_25421() {
-      return false;
-   }
+    private void saveAndClose() {
+        CommandPouchConfig.UiSettings ui = new CommandPouchConfig.UiSettings();
+        ui.panelWidth = panelWidth;
+        ui.panelHeight = panelHeight;
+        ui.buttonWidth = buttonWidth;
+        ui.buttonHeight = buttonHeight;
+        ui.spacing = spacing;
+        ui.buttonsPerRow = buttonsPerRow;
+        CommandPouchConfig.saveUiSettings(ui);
+        minecraft.gui.setScreen(parent);
+    }
 
-   private static final class IntegerSliderWidget extends class_357 {
-      private final String label;
-      private final int minimum;
-      private final int maximum;
-      private final IntConsumer setter;
+    private int getPanelLeft() {
+        return (width - PANEL_WIDTH) / 2;
+    }
 
-      private IntegerSliderWidget(int var1, int var2, int var3, int var4, String var5, int var6, int var7, int var8, IntConsumer var9) {
-         super(var1, var2, var3, var4, class_2561.method_43470(var5), (double)(Math.max(var6, Math.min(var7, var8)) - var6) / (double)(var7 - var6));
-         this.label = var5;
-         this.minimum = var6;
-         this.maximum = var7;
-         this.setter = var9;
-         this.method_25346();
-      }
+    private int getPanelTop() {
+        return (height - PANEL_HEIGHT) / 2;
+    }
 
-      protected void method_25346() {
-         String var10001 = this.label;
-         this.method_25355(class_2561.method_43470(var10001 + ": " + this.getIntegerValue()));
-      }
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+        int panelLeft = getPanelLeft();
+        int panelTop = getPanelTop();
+        graphics.fill(panelLeft - 2, panelTop - 2, panelLeft + PANEL_WIDTH + 2, panelTop + PANEL_HEIGHT + 2, -10331307);
+        graphics.fill(panelLeft, panelTop, panelLeft + PANEL_WIDTH, panelTop + PANEL_HEIGHT, -3750202);
+        graphics.fill(panelLeft + 4, panelTop + 4, panelLeft + PANEL_WIDTH - 4, panelTop + PANEL_HEIGHT - 4, -13158601);
+        graphics.centeredText(font, Component.literal("Command Pouch Settings"), width / 2, panelTop + 12, 16777215);
+        int labelX = panelLeft + 16;
+        graphics.text(font, Component.literal("Panel Width"), labelX, panelTop + 50, 16777215);
+        graphics.text(font, Component.literal("Panel Height"), labelX, panelTop + 80, 16777215);
+        graphics.text(font, Component.literal("Button Width"), labelX, panelTop + 110, 16777215);
+        graphics.text(font, Component.literal("Button Height"), labelX, panelTop + 140, 16777215);
+        graphics.text(font, Component.literal("Spacing"), labelX, panelTop + 170, 16777215);
+        graphics.text(font, Component.literal("Buttons Per Row"), labelX, panelTop + 200, 16777215);
+        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+    }
 
-      protected void method_25344() {
-         this.setter.accept(this.getIntegerValue());
-      }
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
 
-      private int getIntegerValue() {
-         return this.minimum + (int)Math.round(this.getSliderValue() * (double)(this.maximum - this.minimum));
-      }
+    private static final class IntegerSliderWidget extends AbstractSliderButton {
+        private final String label;
+        private final int minimum;
+        private final int maximum;
+        private final IntConsumer setter;
 
-      private double getSliderValue() {
-         for(Class var1 = this.getClass(); var1 != null; var1 = var1.getSuperclass()) {
-            try {
-               Field[] var2 = var1.getDeclaredFields();
+        private IntegerSliderWidget(int x, int y, int width, int height, String label,
+                                    int minimum, int maximum, int current, IntConsumer setter) {
+            super(x, y, width, height, Component.literal(label),
+                    (double) (Math.max(minimum, Math.min(maximum, current)) - minimum) / (maximum - minimum));
+            this.label = label;
+            this.minimum = minimum;
+            this.maximum = maximum;
+            this.setter = setter;
+            updateMessage();
+        }
 
-               for(Field var6 : var2) {
-                  if (var6.getType() == Double.TYPE) {
-                     var6.setAccessible(true);
-                     return var6.getDouble(this);
-                  }
-               }
-            } catch (Throwable var7) {
-            }
-         }
+        @Override
+        protected void updateMessage() {
+            setMessage(Component.literal(label + ": " + getIntegerValue()));
+        }
 
-         return (double)0.0F;
-      }
-   }
+        @Override
+        protected void applyValue() {
+            setter.accept(getIntegerValue());
+        }
+
+        private int getIntegerValue() {
+            return minimum + (int) Math.round(value * (maximum - minimum));
+        }
+    }
 }

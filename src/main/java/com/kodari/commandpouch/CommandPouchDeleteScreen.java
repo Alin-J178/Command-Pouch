@@ -1,273 +1,248 @@
 package com.kodari.commandpouch;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.class_2561;
-import net.minecraft.class_332;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
-public final class CommandPouchDeleteScreen extends class_437 {
-   private static final int PANEL_WIDTH = 360;
-   private static final int PANEL_HEIGHT = 235;
-   private static final int ROW_HEIGHT = 18;
-   private static final int ROW_GAP = 3;
-   private final class_437 parent;
-   private int scrollIndex = 0;
-   private final Set<Integer> selectedCategories = new HashSet();
-   private final Set<String> selectedCommands = new HashSet();
+public final class CommandPouchDeleteScreen extends CommandPouchBaseScreen {
+    private static final int PANEL_WIDTH = 360;
+    private static final int PANEL_HEIGHT = 235;
+    private static final int ROW_HEIGHT = 18;
+    private static final int ROW_STEP = 21;
 
-   public CommandPouchDeleteScreen(class_437 var1) {
-      super(class_2561.method_43470("Delete Commands"));
-      this.parent = var1;
-   }
+    private final Screen parent;
+    private int scrollIndex;
+    private final Set<Integer> selectedCategories = new HashSet<>();
+    private final Set<String> selectedCommands = new HashSet<>();
 
-   protected void method_25426() {
-      this.method_37067();
-      this.clampScroll();
-      int var1 = this.getListLeft();
-      int var2 = this.getListTop();
-      int var3 = this.getListWidth();
-      int var4 = this.getVisibleCount();
-      byte var5 = 21;
-      List var6 = this.buildRows();
+    public CommandPouchDeleteScreen(Screen parent) {
+        super(Component.literal("Delete Commands"));
+        this.parent = parent;
+    }
 
-      for(int var7 = 0; var7 < var4 && this.scrollIndex + var7 < var6.size(); ++var7) {
-         Row var8 = (Row)var6.get(this.scrollIndex + var7);
-         int var9 = var2 + var7 * var5;
-         this.method_37063(class_4185.method_46430(class_2561.method_43470(""), (var2x) -> {
-            this.toggle(var8);
-            this.method_25426();
-         }).method_46434(var1, var9, var3, 18).method_46431());
-      }
+    @Override
+    protected void init() {
+        clearWidgets();
+        clampScroll();
+        int listLeft = getListLeft();
+        int listTop = getListTop();
+        int listWidth = getListWidth();
+        int visibleCount = getVisibleCount();
+        List<Row> rows = buildRows();
 
-      int var11 = this.getPanelLeft();
-      int var12 = this.getPanelTop();
-      int var13 = var12 + 235 - 29;
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Cancel"), (var1x) -> this.field_22787.method_1507((class_437)(this.parent != null ? this.parent : new CommandPouchScreen()))).method_46434(var11 + 360 - 156, var13, 74, 20).method_46431());
-      class_4185 var10 = class_4185.method_46430(class_2561.method_43470("Delete"), (var1x) -> this.deleteSelected()).method_46434(var11 + 360 - 76, var13, 70, 20).method_46431();
-      var10.field_22763 = this.hasSelection();
-      this.method_37063(var10);
-   }
+        for (int i = 0; i < visibleCount && scrollIndex + i < rows.size(); i++) {
+            Row row = rows.get(scrollIndex + i);
+            int y = listTop + i * ROW_STEP;
+            addRenderableWidget(Button.builder(Component.empty(), ignored -> {
+                toggle(row);
+                rebuildWidgets();
+            }).bounds(listLeft, y, listWidth, ROW_HEIGHT).build());
+        }
 
-   private List<Row> buildRows() {
-      ArrayList var1 = new ArrayList();
-      List var2 = CommandPouchConfig.get().categories;
-      if (var2 == null) {
-         return var1;
-      } else {
-         for(int var3 = 0; var3 < var2.size(); ++var3) {
-            CommandPouchConfig.Category var4 = (CommandPouchConfig.Category)var2.get(var3);
-            if (var4 != null) {
-               String var5 = var4.name != null && !var4.name.isBlank() ? var4.name : "Unnamed Category";
-               var1.add(new Row(true, var3, -1, var5));
-               if (var4.commands != null) {
-                  for(int var6 = 0; var6 < var4.commands.size(); ++var6) {
-                     CommandPouchConfig.CommandButton var7 = (CommandPouchConfig.CommandButton)var4.commands.get(var6);
-                     if (var7 != null) {
-                        String var8 = var7.label != null && !var7.label.isBlank() ? var7.label : "Unnamed Command";
-                        var1.add(new Row(false, var3, var6, var8));
-                     }
-                  }
-               }
-            }
-         }
+        int panelLeft = getPanelLeft();
+        int footerY = getPanelTop() + PANEL_HEIGHT - 29;
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), ignored ->
+                minecraft.gui.setScreen(parent != null ? parent : new CommandPouchScreen())
+        ).bounds(panelLeft + PANEL_WIDTH - 156, footerY, 74, 20).build());
 
-         return var1;
-      }
-   }
+        Button deleteButton = Button.builder(Component.literal("Delete"), ignored -> deleteSelected())
+                .bounds(panelLeft + PANEL_WIDTH - 76, footerY, 70, 20).build();
+        deleteButton.active = hasSelection();
+        addRenderableWidget(deleteButton);
+    }
 
-   private void clampScroll() {
-      List var1 = this.buildRows();
-      int var2 = this.getVisibleCount();
-      int var3 = Math.max(0, var1.size() - var2);
-      if (this.scrollIndex > var3) {
-         this.scrollIndex = var3;
-      }
+    private List<Row> buildRows() {
+        List<Row> rows = new ArrayList<>();
+        List<CommandPouchConfig.Category> categories = CommandPouchConfig.get().categories;
+        if (categories == null) {
+            return rows;
+        }
 
-      if (this.scrollIndex < 0) {
-         this.scrollIndex = 0;
-      }
-
-   }
-
-   private void toggle(Row var1) {
-      if (var1.isCategory) {
-         Integer var2 = var1.categoryIndex;
-         if (!this.selectedCategories.remove(var2)) {
-            this.selectedCategories.add(var2);
-         }
-      } else {
-         String var3 = var1.key();
-         if (!this.selectedCommands.remove(var3)) {
-            this.selectedCommands.add(var3);
-         }
-      }
-
-   }
-
-   private boolean isSelected(Row var1) {
-      return var1.isCategory ? this.selectedCategories.contains(var1.categoryIndex) : this.selectedCommands.contains(var1.key());
-   }
-
-   private boolean hasSelection() {
-      return !this.selectedCategories.isEmpty() || !this.selectedCommands.isEmpty();
-   }
-
-   private void deleteSelected() {
-      if (this.hasSelection()) {
-         CommandPouchConfig.Config var1 = CommandPouchConfig.get();
-         List var2 = var1.categories;
-         if (var2 != null) {
-            for(int var3 = var2.size() - 1; var3 >= 0; --var3) {
-               if (this.selectedCategories.contains(var3)) {
-                  var2.remove(var3);
-               } else {
-                  CommandPouchConfig.Category var4 = (CommandPouchConfig.Category)var2.get(var3);
-                  if (var4 != null && var4.commands != null) {
-                     for(int var5 = var4.commands.size() - 1; var5 >= 0; --var5) {
-                        if (this.selectedCommands.contains(var3 + ":" + var5)) {
-                           var4.commands.remove(var5);
-                        }
-                     }
-                  }
-               }
+        for (int categoryIndex = 0; categoryIndex < categories.size(); categoryIndex++) {
+            CommandPouchConfig.Category category = categories.get(categoryIndex);
+            if (category == null) {
+                continue;
             }
 
-            saveConfigReflectively();
-            this.selectedCategories.clear();
-            this.selectedCommands.clear();
-            this.field_22787.method_1507(new CommandPouchScreen());
-         }
-      }
-   }
+            String categoryName = category.name != null && !category.name.isBlank()
+                    ? category.name : "Unnamed Category";
+            rows.add(new Row(true, categoryIndex, -1, categoryName));
 
-   private static void saveConfigReflectively() {
-      try {
-         Method var0 = CommandPouchConfig.class.getDeclaredMethod("save");
-         var0.setAccessible(true);
-         var0.invoke((Object)null);
-      } catch (Throwable var1) {
-      }
+            if (category.commands == null) {
+                continue;
+            }
+            for (int commandIndex = 0; commandIndex < category.commands.size(); commandIndex++) {
+                CommandPouchConfig.CommandButton command = category.commands.get(commandIndex);
+                if (command != null) {
+                    String label = command.label != null && !command.label.isBlank()
+                            ? command.label : "Unnamed Command";
+                    rows.add(new Row(false, categoryIndex, commandIndex, label));
+                }
+            }
+        }
+        return rows;
+    }
 
-   }
+    private void clampScroll() {
+        int maximum = Math.max(0, buildRows().size() - getVisibleCount());
+        scrollIndex = Math.max(0, Math.min(scrollIndex, maximum));
+    }
 
-   public boolean method_25401(double var1, double var3, double var5, double var7) {
-      List var9 = this.buildRows();
-      int var10 = this.getVisibleCount();
-      int var11 = Math.max(0, var9.size() - var10);
-      int var12 = this.scrollIndex;
-      if (var7 > (double)0.0F) {
-         this.scrollIndex = Math.max(0, this.scrollIndex - 1);
-      }
+    private void toggle(Row row) {
+        if (row.isCategory) {
+            if (!selectedCategories.remove(row.categoryIndex)) {
+                selectedCategories.add(row.categoryIndex);
+            }
+        } else if (!selectedCommands.remove(row.key())) {
+            selectedCommands.add(row.key());
+        }
+    }
 
-      if (var7 < (double)0.0F) {
-         this.scrollIndex = Math.min(var11, this.scrollIndex + 1);
-      }
+    private boolean isSelected(Row row) {
+        return row.isCategory
+                ? selectedCategories.contains(row.categoryIndex)
+                : selectedCommands.contains(row.key());
+    }
 
-      if (var12 != this.scrollIndex) {
-         this.method_25426();
-      }
+    private boolean hasSelection() {
+        return !selectedCategories.isEmpty() || !selectedCommands.isEmpty();
+    }
 
-      return true;
-   }
+    private void deleteSelected() {
+        if (!hasSelection()) {
+            return;
+        }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
-      int var5 = this.getPanelLeft();
-      int var6 = this.getPanelTop();
-      int var7 = var5 + 360;
-      int var8 = var6 + 235;
-      var1.method_25294(var5 - 2, var6 - 2, var7 + 2, var8 + 2, -10658467);
-      var1.method_25294(var5, var6, var7, var8, -15263977);
-      var1.method_25294(var5 + 6, var6 + 6, var7 - 6, var8 - 6, -15921907);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Delete Commands"), this.field_22789 / 2, var6 + 10, 16777215);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Select category or command"), this.field_22789 / 2, var6 + 25, -5592406);
-      super.method_25394(var1, var2, var3, var4);
-      this.renderRows(var1, var2, var3);
-   }
+        List<CommandPouchConfig.Category> categories = CommandPouchConfig.get().categories;
+        if (categories == null) {
+            return;
+        }
 
-   private void renderRows(class_332 var1, int var2, int var3) {
-      List var4 = this.buildRows();
-      int var5 = this.getListLeft();
-      int var6 = this.getListTop();
-      int var7 = this.getListWidth();
-      int var8 = this.getVisibleCount();
-      byte var9 = 21;
-      var1.method_25294(var5 - 4, var6 - 4, var5 + var7 + 4, var6 + var8 * var9 + 1, -15658735);
+        for (int categoryIndex = categories.size() - 1; categoryIndex >= 0; categoryIndex--) {
+            if (selectedCategories.contains(categoryIndex)) {
+                categories.remove(categoryIndex);
+                continue;
+            }
 
-      for(int var10 = 0; var10 < var8 && this.scrollIndex + var10 < var4.size(); ++var10) {
-         Row var11 = (Row)var4.get(this.scrollIndex + var10);
-         int var12 = var6 + var10 * var9;
-         boolean var13 = var2 >= var5 && var2 <= var5 + var7 && var3 >= var12 && var3 <= var12 + 18;
-         boolean var14 = this.isSelected(var11);
-         int var15 = var11.isCategory ? -13948117 : -14671840;
-         if (var13) {
-            var15 = var11.isCategory ? -12961222 : -13619152;
-         }
+            CommandPouchConfig.Category category = categories.get(categoryIndex);
+            if (category != null && category.commands != null) {
+                for (int commandIndex = category.commands.size() - 1; commandIndex >= 0; commandIndex--) {
+                    if (selectedCommands.contains(categoryIndex + ":" + commandIndex)) {
+                        category.commands.remove(commandIndex);
+                    }
+                }
+            }
+        }
 
-         if (var14) {
-            var15 = -12632257;
-         }
+        CommandPouchConfig.save();
+        selectedCategories.clear();
+        selectedCommands.clear();
+        minecraft.gui.setScreen(new CommandPouchScreen());
+    }
 
-         var1.method_25294(var5, var12, var5 + var7, var12 + 18, var15);
-         String var16 = var14 ? "[x] " : "[ ] ";
-         String var17 = var11.isCategory ? var16 + "Category: " + var11.label : "   " + var16 + var11.label;
-         int var18 = var11.isCategory ? -1644826 : -2565928;
-         var1.method_27534(this.field_22793, class_2561.method_43470(var17), this.field_22789 / 2, var12 + 5, var18);
-      }
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        int maximum = Math.max(0, buildRows().size() - getVisibleCount());
+        int oldIndex = scrollIndex;
+        if (verticalAmount > 0.0) {
+            scrollIndex = Math.max(0, scrollIndex - 1);
+        }
+        if (verticalAmount < 0.0) {
+            scrollIndex = Math.min(maximum, scrollIndex + 1);
+        }
+        if (oldIndex != scrollIndex) {
+            rebuildWidgets();
+        }
+        return true;
+    }
 
-   }
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+        int panelLeft = getPanelLeft();
+        int panelTop = getPanelTop();
+        int panelRight = panelLeft + PANEL_WIDTH;
+        int panelBottom = panelTop + PANEL_HEIGHT;
+        graphics.fill(panelLeft - 2, panelTop - 2, panelRight + 2, panelBottom + 2, -10658467);
+        graphics.fill(panelLeft, panelTop, panelRight, panelBottom, -15263977);
+        graphics.fill(panelLeft + 6, panelTop + 6, panelRight - 6, panelBottom - 6, -15921907);
+        graphics.centeredText(font, Component.literal("Delete Commands"), width / 2, panelTop + 10, 16777215);
+        graphics.centeredText(font, Component.literal("Select category or command"), width / 2, panelTop + 25, -5592406);
+        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+        renderRows(graphics, mouseX, mouseY);
+    }
 
-   private int getPanelLeft() {
-      return (this.field_22789 - 360) / 2;
-   }
+    private void renderRows(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        List<Row> rows = buildRows();
+        int listLeft = getListLeft();
+        int listTop = getListTop();
+        int listWidth = getListWidth();
+        int visibleCount = getVisibleCount();
+        graphics.fill(listLeft - 4, listTop - 4, listLeft + listWidth + 4,
+                listTop + visibleCount * ROW_STEP + 1, -15658735);
 
-   private int getPanelTop() {
-      return (this.field_22790 - 235) / 2;
-   }
+        for (int i = 0; i < visibleCount && scrollIndex + i < rows.size(); i++) {
+            Row row = rows.get(scrollIndex + i);
+            int y = listTop + i * ROW_STEP;
+            boolean hovered = mouseX >= listLeft && mouseX <= listLeft + listWidth
+                    && mouseY >= y && mouseY <= y + ROW_HEIGHT;
+            boolean selected = isSelected(row);
+            int background = row.isCategory ? -13948117 : -14671840;
+            if (hovered) {
+                background = row.isCategory ? -12961222 : -13619152;
+            }
+            if (selected) {
+                background = -12632257;
+            }
 
-   private int getListLeft() {
-      return this.getPanelLeft() + 14;
-   }
+            graphics.fill(listLeft, y, listLeft + listWidth, y + ROW_HEIGHT, background);
+            String mark = selected ? "[x] " : "[ ] ";
+            String label = row.isCategory ? mark + "Category: " + row.label : "   " + mark + row.label;
+            int color = row.isCategory ? -1644826 : -2565928;
+            graphics.centeredText(font, Component.literal(label), width / 2, y + 5, color);
+        }
+    }
 
-   private int getListTop() {
-      return this.getPanelTop() + 43;
-   }
+    private int getPanelLeft() {
+        return (width - PANEL_WIDTH) / 2;
+    }
 
-   private int getListWidth() {
-      return 332;
-   }
+    private int getPanelTop() {
+        return (height - PANEL_HEIGHT) / 2;
+    }
 
-   private int getListBottom() {
-      return this.getPanelTop() + 235 - 43;
-   }
+    private int getListLeft() {
+        return getPanelLeft() + 14;
+    }
 
-   private int getVisibleCount() {
-      return Math.max(1, (this.getListBottom() - this.getListTop()) / 21);
-   }
+    private int getListTop() {
+        return getPanelTop() + 43;
+    }
 
-   public boolean method_25421() {
-      return false;
-   }
+    private int getListWidth() {
+        return 332;
+    }
 
-   private static final class Row {
-      final boolean isCategory;
-      final int categoryIndex;
-      final int commandIndex;
-      final String label;
+    private int getListBottom() {
+        return getPanelTop() + PANEL_HEIGHT - 43;
+    }
 
-      Row(boolean var1, int var2, int var3, String var4) {
-         this.isCategory = var1;
-         this.categoryIndex = var2;
-         this.commandIndex = var3;
-         this.label = var4;
-      }
+    private int getVisibleCount() {
+        return Math.max(1, (getListBottom() - getListTop()) / ROW_STEP);
+    }
 
-      String key() {
-         return this.categoryIndex + ":" + this.commandIndex;
-      }
-   }
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private record Row(boolean isCategory, int categoryIndex, int commandIndex, String label) {
+        String key() {
+            return categoryIndex + ":" + commandIndex;
+        }
+    }
 }

@@ -1,164 +1,166 @@
 package com.kodari.commandpouch;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
-import net.minecraft.class_2561;
-import net.minecraft.class_332;
-import net.minecraft.class_342;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
-public final class CommandPouchQuickAddScreen extends class_437 {
-   private static final int PANEL_WIDTH = 430;
-   private static final int PANEL_HEIGHT = 210;
-   private final class_437 parent;
-   private int categoryIndex;
-   private class_342 categoryField;
-   private class_342 labelField;
-   private class_342 commandField;
+public final class CommandPouchQuickAddScreen extends CommandPouchBaseScreen {
+    private static final int PANEL_WIDTH = 380;
+    private static final int PANEL_HEIGHT = 190;
 
-   public CommandPouchQuickAddScreen(class_437 var1, int var2) {
-      super(class_2561.method_43470("Add Command"));
-      this.parent = var1;
-      int var3 = CommandPouchConfig.get().categories.size();
-      if (var3 <= 0) {
-         this.categoryIndex = 0;
-      } else {
-         this.categoryIndex = Math.max(0, Math.min(var2, var3 - 1));
-      }
+    private final Screen parent;
+    private int categoryIndex;
+    private EditBox categoryField;
+    private EditBox labelField;
+    private EditBox commandField;
 
-   }
+    public CommandPouchQuickAddScreen(Screen parent, int selectedCategory) {
+        super(Component.literal("Add Command"));
+        this.parent = parent;
+        int categoryCount = CommandPouchConfig.get().categories.size();
+        if (categoryCount <= 0) {
+            categoryIndex = 0;
+        } else {
+            categoryIndex = Math.max(0, Math.min(selectedCategory, categoryCount - 1));
+        }
+    }
 
-   protected void method_25426() {
-      this.method_37067();
-      int var1 = this.getPanelLeft();
-      int var2 = this.getPanelTop();
-      int var3 = var1 + 60;
-      short var4 = 260;
-      this.categoryField = new class_342(this.field_22793, var3, var2 + 48, var4, 18, class_2561.method_43470("Category"));
-      this.categoryField.method_1880(80);
-      this.categoryField.method_1852(this.getCurrentCategoryName());
-      this.labelField = new class_342(this.field_22793, var3, var2 + 78, var4, 18, class_2561.method_43470("Button Label"));
-      this.labelField.method_1880(80);
-      this.labelField.method_1852("New Command");
-      this.commandField = new class_342(this.field_22793, var3, var2 + 108, var4, 18, class_2561.method_43470("Command"));
-      this.commandField.method_1880(256);
-      this.commandField.method_1852("/say Hello");
-      this.method_37063(this.categoryField);
-      this.method_37063(this.labelField);
-      this.method_37063(this.commandField);
-      int var5 = var2 + 138;
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("< Category"), (var1x) -> this.previousCategory()).method_46434(var3, var5, 95, 20).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Category >"), (var1x) -> this.nextCategory()).method_46434(var3 + var4 - 95, var5, 95, 20).method_46431());
-      int var6 = var2 + 190 - 30;
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Cancel"), (var1x) -> this.field_22787.method_1507(this.parent)).method_46434(var1 + 380 - 192, var6, 82, 20).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Save"), (var1x) -> this.saveCommand()).method_46434(var1 + 380 - 102, var6, 82, 20).method_46431());
-   }
+    @Override
+    protected void init() {
+        clearWidgets();
+        int panelLeft = getPanelLeft();
+        int panelTop = getPanelTop();
+        int fieldLeft = panelLeft + 60;
+        int fieldWidth = 260;
 
-   private String getCurrentCategoryName() {
-      if (CommandPouchConfig.get().categories.isEmpty()) {
-         return "Custom";
-      } else {
-         if (this.categoryIndex < 0 || this.categoryIndex >= CommandPouchConfig.get().categories.size()) {
-            this.categoryIndex = 0;
-         }
+        categoryField = new EditBox(font, fieldLeft, panelTop + 48, fieldWidth, 18, Component.literal("Category"));
+        categoryField.setMaxLength(80);
+        categoryField.setValue(getCurrentCategoryName());
 
-         String var1 = ((CommandPouchConfig.Category)CommandPouchConfig.get().categories.get(this.categoryIndex)).name;
-         return var1 == null ? "Custom" : var1;
-      }
-   }
+        labelField = new EditBox(font, fieldLeft, panelTop + 78, fieldWidth, 18, Component.literal("Button Label"));
+        labelField.setMaxLength(80);
+        labelField.setValue("New Command");
 
-   private void previousCategory() {
-      int var1 = CommandPouchConfig.get().categories.size();
-      if (var1 > 0) {
-         this.categoryIndex = (this.categoryIndex - 1 + var1) % var1;
-         this.method_25426();
-      }
-   }
+        commandField = new EditBox(font, fieldLeft, panelTop + 108, fieldWidth, 18, Component.literal("Command"));
+        commandField.setMaxLength(256);
+        commandField.setValue("/say Hello");
 
-   private void nextCategory() {
-      int var1 = CommandPouchConfig.get().categories.size();
-      if (var1 > 0) {
-         this.categoryIndex = (this.categoryIndex + 1) % var1;
-         this.method_25426();
-      }
-   }
+        addRenderableWidget(categoryField);
+        addRenderableWidget(labelField);
+        addRenderableWidget(commandField);
 
-   private void saveCommand() {
-      String var1 = clean(this.categoryField.method_1882());
-      String var2 = clean(this.labelField.method_1882());
-      String var3 = clean(this.commandField.method_1882());
-      if (var1.isEmpty()) {
-         var1 = "Custom";
-      }
+        int categoryButtonY = panelTop + 138;
+        addRenderableWidget(Button.builder(Component.literal("< Category"), ignored -> previousCategory())
+                .bounds(fieldLeft, categoryButtonY, 95, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Category >"), ignored -> nextCategory())
+                .bounds(fieldLeft + fieldWidth - 95, categoryButtonY, 95, 20).build());
 
-      if (var2.isEmpty()) {
-         var2 = "New Command";
-      }
+        int footerY = panelTop + PANEL_HEIGHT - 30;
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), ignored -> minecraft.gui.setScreen(parent))
+                .bounds(panelLeft + PANEL_WIDTH - 192, footerY, 82, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Save"), ignored -> saveCommand())
+                .bounds(panelLeft + PANEL_WIDTH - 102, footerY, 82, 20).build());
+    }
 
-      if (!var3.isEmpty()) {
-         CommandPouchConfig.Config var4 = CommandPouchConfig.get();
-         CommandPouchConfig.Category var5 = null;
+    private String getCurrentCategoryName() {
+        if (CommandPouchConfig.get().categories.isEmpty()) {
+            return "Custom";
+        }
 
-         for(CommandPouchConfig.Category var7 : var4.categories) {
-            if (var7 != null && var7.name != null && var7.name.equalsIgnoreCase(var1)) {
-               var5 = var7;
-               break;
+        if (categoryIndex < 0 || categoryIndex >= CommandPouchConfig.get().categories.size()) {
+            categoryIndex = 0;
+        }
+
+        String name = CommandPouchConfig.get().categories.get(categoryIndex).name;
+        return name == null ? "Custom" : name;
+    }
+
+    private void previousCategory() {
+        int categoryCount = CommandPouchConfig.get().categories.size();
+        if (categoryCount > 0) {
+            categoryIndex = (categoryIndex - 1 + categoryCount) % categoryCount;
+            rebuildWidgets();
+        }
+    }
+
+    private void nextCategory() {
+        int categoryCount = CommandPouchConfig.get().categories.size();
+        if (categoryCount > 0) {
+            categoryIndex = (categoryIndex + 1) % categoryCount;
+            rebuildWidgets();
+        }
+    }
+
+    private void saveCommand() {
+        String categoryName = clean(categoryField.getValue());
+        String label = clean(labelField.getValue());
+        String command = clean(commandField.getValue());
+
+        if (categoryName.isEmpty()) {
+            categoryName = "Custom";
+        }
+        if (label.isEmpty()) {
+            label = "New Command";
+        }
+        if (command.isEmpty()) {
+            return;
+        }
+
+        CommandPouchConfig.Config config = CommandPouchConfig.get();
+        CommandPouchConfig.Category targetCategory = null;
+        for (CommandPouchConfig.Category category : config.categories) {
+            if (category != null && category.name != null && category.name.equalsIgnoreCase(categoryName)) {
+                targetCategory = category;
+                break;
             }
-         }
+        }
 
-         if (var5 == null) {
-            var5 = new CommandPouchConfig.Category(var1);
-            var4.categories.add(var5);
-         }
+        if (targetCategory == null) {
+            targetCategory = new CommandPouchConfig.Category(categoryName);
+            config.categories.add(targetCategory);
+        }
+        if (targetCategory.commands == null) {
+            targetCategory.commands = new ArrayList<>();
+        }
 
-         if (var5.commands == null) {
-            var5.commands = new ArrayList();
-         }
+        targetCategory.commands.add(new CommandPouchConfig.CommandButton(label, command));
+        CommandPouchConfig.save();
+        minecraft.gui.setScreen(new CommandPouchScreen());
+    }
 
-         var5.commands.add(new CommandPouchConfig.CommandButton(var2, var3));
-         saveConfigReflectively();
-         this.field_22787.method_1507(new CommandPouchScreen());
-      }
-   }
+    private static String clean(String value) {
+        return value == null ? "" : value.trim();
+    }
 
-   private static String clean(String var0) {
-      return var0 == null ? "" : var0.trim();
-   }
+    private int getPanelLeft() {
+        return (width - PANEL_WIDTH) / 2;
+    }
 
-   private static void saveConfigReflectively() {
-      try {
-         Method var0 = CommandPouchConfig.class.getDeclaredMethod("save");
-         var0.setAccessible(true);
-         var0.invoke((Object)null);
-      } catch (Throwable var1) {
-      }
+    private int getPanelTop() {
+        return (height - PANEL_HEIGHT) / 2;
+    }
 
-   }
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+        int panelLeft = getPanelLeft();
+        int panelTop = getPanelTop();
+        graphics.fill(panelLeft - 2, panelTop - 2, panelLeft + PANEL_WIDTH + 2, panelTop + PANEL_HEIGHT + 2, -10331307);
+        graphics.fill(panelLeft, panelTop, panelLeft + PANEL_WIDTH, panelTop + PANEL_HEIGHT, -3750202);
+        graphics.fill(panelLeft + 4, panelTop + 4, panelLeft + PANEL_WIDTH - 4, panelTop + PANEL_HEIGHT - 4, -13158601);
+        graphics.centeredText(font, Component.literal("Add Command"), width / 2, panelTop + 14, 16777215);
+        graphics.text(font, Component.literal("Category"), panelLeft + 22, panelTop + 53, 16777215);
+        graphics.text(font, Component.literal("Label"), panelLeft + 22, panelTop + 83, 16777215);
+        graphics.text(font, Component.literal("Command"), panelLeft + 22, panelTop + 113, 16777215);
+        graphics.centeredText(font, Component.literal("Type a new category name to create one"),
+                width / 2, panelTop + 164, 11184810);
+        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+    }
 
-   private int getPanelLeft() {
-      return (this.field_22789 - 380) / 2;
-   }
-
-   private int getPanelTop() {
-      return (this.field_22790 - 190) / 2;
-   }
-
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
-      int var5 = this.getPanelLeft();
-      int var6 = this.getPanelTop();
-      var1.method_25294(var5 - 2, var6 - 2, var5 + 380 + 2, var6 + 190 + 2, -10331307);
-      var1.method_25294(var5, var6, var5 + 380, var6 + 190, -3750202);
-      var1.method_25294(var5 + 4, var6 + 4, var5 + 380 - 4, var6 + 190 - 4, -13158601);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Add Command"), this.field_22789 / 2, var6 + 14, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Category"), var5 + 22, var6 + 53, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Label"), var5 + 22, var6 + 83, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Command"), var5 + 22, var6 + 113, 16777215);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Type a new category name to create one"), this.field_22789 / 2, var6 + 164, 11184810);
-      super.method_25394(var1, var2, var3, var4);
-   }
-
-   public boolean method_25421() {
-      return false;
-   }
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
 }
