@@ -2,23 +2,24 @@ package com.kodari.commandpouch;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import net.minecraft.class_2561;
-import net.minecraft.class_332;
-import net.minecraft.class_342;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
+import net.minecraft.client.gui.Drawable;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.text.Text;
 
-public final class CommandPouchQuickAddScreen extends class_437 {
+public final class CommandPouchQuickAddScreen extends Screen {
    private static final int PANEL_WIDTH = 430;
    private static final int PANEL_HEIGHT = 210;
-   private final class_437 parent;
+   private final Screen parent;
    private int categoryIndex;
-   private class_342 categoryField;
-   private class_342 labelField;
-   private class_342 commandField;
+   private TextFieldWidget categoryField;
+   private TextFieldWidget labelField;
+   private TextFieldWidget commandField;
 
-   public CommandPouchQuickAddScreen(class_437 var1, int var2) {
-      super(class_2561.method_43470("Add Command"));
+   public CommandPouchQuickAddScreen(Screen var1, int var2) {
+      super(Text.literal("Add Command"));
       this.parent = var1;
       int var3 = CommandPouchConfig.get().categories.size();
       if (var3 <= 0) {
@@ -29,30 +30,31 @@ public final class CommandPouchQuickAddScreen extends class_437 {
 
    }
 
-   protected void method_25426() {
-      this.method_37067();
+   @Override
+   protected void init() {
+      this.clearChildren();
       int var1 = this.getPanelLeft();
       int var2 = this.getPanelTop();
       int var3 = var1 + 60;
       short var4 = 260;
-      this.categoryField = new class_342(this.field_22793, var3, var2 + 48, var4, 18, class_2561.method_43470("Category"));
-      this.categoryField.method_1880(80);
-      this.categoryField.method_1852(this.getCurrentCategoryName());
-      this.labelField = new class_342(this.field_22793, var3, var2 + 78, var4, 18, class_2561.method_43470("Button Label"));
-      this.labelField.method_1880(80);
-      this.labelField.method_1852("New Command");
-      this.commandField = new class_342(this.field_22793, var3, var2 + 108, var4, 18, class_2561.method_43470("Command"));
-      this.commandField.method_1880(256);
-      this.commandField.method_1852("/say Hello");
-      this.method_37063(this.categoryField);
-      this.method_37063(this.labelField);
-      this.method_37063(this.commandField);
+      this.categoryField = new TextFieldWidget(this.textRenderer, var3, var2 + 48, var4, 18, Text.literal("Category"));
+      this.categoryField.setMaxLength(80);
+      this.categoryField.setText(this.getCurrentCategoryName());
+      this.labelField = new TextFieldWidget(this.textRenderer, var3, var2 + 78, var4, 18, Text.literal("Button Label"));
+      this.labelField.setMaxLength(80);
+      this.labelField.setText("New Command");
+      this.commandField = new TextFieldWidget(this.textRenderer, var3, var2 + 108, var4, 18, Text.literal("Command"));
+      this.commandField.setMaxLength(256);
+      this.commandField.setText("/say Hello");
+      this.addDrawableChild(this.categoryField);
+      this.addDrawableChild(this.labelField);
+      this.addDrawableChild(this.commandField);
       int var5 = var2 + 138;
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("< Category"), (var1x) -> this.previousCategory()).method_46434(var3, var5, 95, 20).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Category >"), (var1x) -> this.nextCategory()).method_46434(var3 + var4 - 95, var5, 95, 20).method_46431());
+      this.addDrawableChild(ButtonWidget.builder(Text.literal("< Category"), (var1x) -> this.previousCategory()).dimensions(var3, var5, 95, 20).build());
+      this.addDrawableChild(ButtonWidget.builder(Text.literal("Category >"), (var1x) -> this.nextCategory()).dimensions(var3 + var4 - 95, var5, 95, 20).build());
       int var6 = var2 + 190 - 30;
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Cancel"), (var1x) -> this.field_22787.method_1507(this.parent)).method_46434(var1 + 380 - 192, var6, 82, 20).method_46431());
-      this.method_37063(class_4185.method_46430(class_2561.method_43470("Save"), (var1x) -> this.saveCommand()).method_46434(var1 + 380 - 102, var6, 82, 20).method_46431());
+      this.addDrawableChild(ButtonWidget.builder(Text.literal("Cancel"), (var1x) -> this.client.setScreen(this.parent)).dimensions(var1 + 380 - 192, var6, 82, 20).build());
+      this.addDrawableChild(ButtonWidget.builder(Text.literal("Save"), (var1x) -> this.saveCommand()).dimensions(var1 + 380 - 102, var6, 82, 20).build());
    }
 
    private String getCurrentCategoryName() {
@@ -72,7 +74,7 @@ public final class CommandPouchQuickAddScreen extends class_437 {
       int var1 = CommandPouchConfig.get().categories.size();
       if (var1 > 0) {
          this.categoryIndex = (this.categoryIndex - 1 + var1) % var1;
-         this.method_25426();
+         this.init();
       }
    }
 
@@ -80,14 +82,14 @@ public final class CommandPouchQuickAddScreen extends class_437 {
       int var1 = CommandPouchConfig.get().categories.size();
       if (var1 > 0) {
          this.categoryIndex = (this.categoryIndex + 1) % var1;
-         this.method_25426();
+         this.init();
       }
    }
 
    private void saveCommand() {
-      String var1 = clean(this.categoryField.method_1882());
-      String var2 = clean(this.labelField.method_1882());
-      String var3 = clean(this.commandField.method_1882());
+      String var1 = clean(this.categoryField.getText());
+      String var2 = clean(this.labelField.getText());
+      String var3 = clean(this.commandField.getText());
       if (var1.isEmpty()) {
          var1 = "Custom";
       }
@@ -113,12 +115,12 @@ public final class CommandPouchQuickAddScreen extends class_437 {
          }
 
          if (var5.commands == null) {
-            var5.commands = new ArrayList();
+            var5.commands = new ArrayList<>();
          }
 
          var5.commands.add(new CommandPouchConfig.CommandButton(var2, var3));
          saveConfigReflectively();
-         this.field_22787.method_1507(new CommandPouchScreen());
+         this.client.setScreen(new CommandPouchScreen());
       }
    }
 
@@ -137,28 +139,37 @@ public final class CommandPouchQuickAddScreen extends class_437 {
    }
 
    private int getPanelLeft() {
-      return (this.field_22789 - 380) / 2;
+      return (this.width - 380) / 2;
    }
 
    private int getPanelTop() {
-      return (this.field_22790 - 190) / 2;
+      return (this.height - 190) / 2;
    }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
+   @Override
+   public void render(DrawContext var1, int var2, int var3, float var4) {
+      this.renderBackground(var1, var2, var3, var4);
       int var5 = this.getPanelLeft();
       int var6 = this.getPanelTop();
-      var1.method_25294(var5 - 2, var6 - 2, var5 + 380 + 2, var6 + 190 + 2, -10331307);
-      var1.method_25294(var5, var6, var5 + 380, var6 + 190, -3750202);
-      var1.method_25294(var5 + 4, var6 + 4, var5 + 380 - 4, var6 + 190 - 4, -13158601);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Add Command"), this.field_22789 / 2, var6 + 14, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Category"), var5 + 22, var6 + 53, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Label"), var5 + 22, var6 + 83, 16777215);
-      var1.method_27535(this.field_22793, class_2561.method_43470("Command"), var5 + 22, var6 + 113, 16777215);
-      var1.method_27534(this.field_22793, class_2561.method_43470("Type a new category name to create one"), this.field_22789 / 2, var6 + 164, 11184810);
-      super.method_25394(var1, var2, var3, var4);
+      var1.fill(var5 - 2, var6 - 2, var5 + 380 + 2, var6 + 190 + 2, -10331307);
+      var1.fill(var5, var6, var5 + 380, var6 + 190, -3750202);
+      var1.fill(var5 + 4, var6 + 4, var5 + 380 - 4, var6 + 190 - 4, -13158601);
+
+      for (var child : this.children()) {
+         if (child instanceof Drawable drawable) {
+            drawable.render(var1, var2, var3, var4);
+         }
+      }
+
+      var1.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Add Command"), this.width / 2, var6 + 14, 16777215);
+      var1.drawTextWithShadow(this.textRenderer, Text.literal("Category"), var5 + 22, var6 + 53, 16777215);
+      var1.drawTextWithShadow(this.textRenderer, Text.literal("Label"), var5 + 22, var6 + 83, 16777215);
+      var1.drawTextWithShadow(this.textRenderer, Text.literal("Command"), var5 + 22, var6 + 113, 16777215);
+      var1.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Type a new category name to create one"), this.width / 2, var6 + 164, 11184810);
    }
 
-   public boolean method_25421() {
+   @Override
+   public boolean shouldPause() {
       return false;
    }
 }

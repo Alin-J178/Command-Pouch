@@ -197,12 +197,12 @@ public final class CommandPouchConfig {
          if (loaded.commands != null && !loaded.commands.isEmpty()) {
             Category custom = new Category("Custom");
             custom.commands.addAll(loaded.commands);
-            loaded.categories = new ArrayList();
+            loaded.categories = new ArrayList<>();
             loaded.categories.add(custom);
          } else if (loaded.categories == null) {
             loaded.categories = defaultConfig().categories;
          } else {
-            loaded.categories = new ArrayList();
+            loaded.categories = new ArrayList<>();
          }
       }
 
@@ -211,7 +211,7 @@ public final class CommandPouchConfig {
 
       for(Category category : loaded.categories) {
          if (category.commands == null) {
-            category.commands = new ArrayList();
+            category.commands = new ArrayList<>();
          }
 
          category.commands.removeIf((command) -> command == null || command.label == null || command.label.isBlank() || command.command == null || command.command.isBlank());
@@ -257,7 +257,7 @@ public final class CommandPouchConfig {
    public static final class Config {
       public String title = "Command Pouch";
       public UiSettings ui = new UiSettings();
-      public List<Category> categories = new ArrayList();
+      public List<Category> categories = new ArrayList<>();
       private transient List<CommandButton> commands;
    }
 
@@ -272,7 +272,7 @@ public final class CommandPouchConfig {
 
    public static final class Category {
       public String name;
-      public List<CommandButton> commands = new ArrayList();
+      public List<CommandButton> commands = new ArrayList<>();
 
       public Category() {
       }
