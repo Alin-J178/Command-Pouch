@@ -1,0 +1,7 @@
+Open this file in IntelliJ:
+
+src/main/resources/assets/commandpouch/icon_names.properties
+
+Change only the words after each = sign, then run:
+
+.\gradlew.bat clean build

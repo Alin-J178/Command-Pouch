@@ -1,26 +1,17 @@
 {
   "schemaVersion": 1,
   "id": "commandpouch",
-  "version": "1.0.0",
-  "name": "Command Pouch V1",
-  "description": "A configurable client-side command menu.",
+  "version": "2.0.0-alpha",
+  "name": "Command Pouch",
+  "description": "A client-side command menu with a redesigned radial interface, visual category icons, and command presets. Based on earlier Command Pouch code by Kodari. Version 2.0 redesign and development by Alin.",
   "authors": [
-    {
-      "name": "Kodari"
-    },
-    {
-      "name": "Alin"
-    }
+    { "name": "Alin" }
   ],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": [
-      "com.kodari.commandpouch.CommandPouchClient"
-    ],
-    "modmenu": [
-      "com.kodari.commandpouch.CommandPouchModMenu"
-    ]
+    "client": ["com.kodari.commandpouch.CommandPouchClient"],
+    "modmenu": ["com.kodari.commandpouch.CommandPouchModMenu"]
   },
   "depends": {
     "fabricloader": ">=0.19.2",
