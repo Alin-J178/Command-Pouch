@@ -26,8 +26,6 @@ Command Pouch is a client-side Fabric mod that lets players save commands and ru
 
 ## Installation
 
-Modrinth: https://modrinth.com/mod/command-pouch
-
 1. Install Fabric Loader.
 2. Install Fabric API.
 3. Place the Command Pouch `.jar` inside the Minecraft `mods` folder.
