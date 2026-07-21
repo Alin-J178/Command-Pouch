@@ -11,12 +11,12 @@ Command Pouch is a client-side Fabric mod that lets players save commands and ru
 
 ## Features
 
-- Open the command menu with a configurable keybind
-- Add custom commands in-game
-- Organize commands into categories
-- Delete individual commands or entire categories
-- Client-side only
-- Dark Minecraft-style interface
+- Radial command interface
+- Visual category icons
+- Command presets
+- Favourite command slot
+- Editable command categories
+- Client-side operation
 
 ## Requirements
 
@@ -34,6 +34,31 @@ Command Pouch is a client-side Fabric mod that lets players save commands and ru
 The keybind can be changed under:
 
 `Options > Controls > Key Binds`
+
+## Usage
+
+Open Command Pouch using the configured keybind.
+
+Use the radial menu to:
+
+- select saved commands;
+- browse command categories;
+- run command presets;
+- access your favourite command.
+
+## Alpha Notice
+
+This version is still in active development.
+
+You may encounter:
+
+- unfinished UI elements;
+- incorrect labels;
+- visual inconsistencies;
+- command preset issues;
+- compatibility problems.
+
+Please report bugs through the project issue tracker.
 
 ## Note
 
