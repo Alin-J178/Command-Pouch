@@ -1,41 +1,163 @@
+import java.util.jar.JarFile
+
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'base'
 }
 
-version = project.mod_version
-group = project.maven_group
-base {
-    archivesName = project.archives_base_name
-}
+group = 'com.kodari'
+version = '2.0.0-alpha.1'
 
-repositories {
-    maven {
-        name = 'TerraformersMC'
-        url = 'https://maven.terraformersmc.com/releases'
+/*
+ * INTELLIJ-SAFE RESOURCE EDITOR
+ *
+ * No Fabric Loom, Minecraft mappings, or Java compilation is used here.
+ * The included base JAR already contains the working direct-PNG renderer and
+ * the one-time code patch that reads display names from icon_names.properties.
+ *
+ * You may safely edit:
+ *   src/main/resources/assets/commandpouch/icon_names.properties
+ *   src/main/resources/assets/commandpouch/textures/gui/icons/*.png
+ */
+
+def baseModJar = layout.projectDirectory.file(
+    'base/Command-Pouch-2.0.0-alpha.1-mc26.2-flicker-fix-base.jar'
+)
+def iconDirectory = 'assets/commandpouch/textures/gui/icons'
+def namesFile = 'assets/commandpouch/icon_names.properties'
+def requiredIcons = [
+    'block.png', 'chest.png', 'coin.png', 'diamond.png',
+    'heart.png', 'hourglass.png', 'key.png', 'lightning.png',
+    'potion.png', 'settings.png', 'star.png', 'sword.png'
+]
+def requiredNameIds = [
+    'auto', 'hourglass', 'lightning', 'sword', 'heart', 'diamond',
+    'chest', 'star', 'key', 'coin', 'potion', 'block'
+]
+
+tasks.register('validateEditableResources') {
+    group = 'verification'
+    description = 'Checks the editable icon PNGs and icon name entries.'
+
+    inputs.dir(layout.projectDirectory.dir('src/main/resources'))
+
+    doLast {
+        requiredIcons.each { String filename ->
+            File icon = layout.projectDirectory
+                .file("src/main/resources/${iconDirectory}/${filename}")
+                .asFile
+
+            if (!icon.isFile()) {
+                throw new GradleException("Missing required icon: ${icon}")
+            }
+
+            byte[] signature = new byte[8]
+            icon.withInputStream { stream ->
+                if (stream.read(signature) != 8) {
+                    throw new GradleException("Icon is empty or damaged: ${icon}")
+                }
+            }
+
+            byte[] pngSignature = [
+                (byte) 0x89, (byte) 0x50, (byte) 0x4E, (byte) 0x47,
+                (byte) 0x0D, (byte) 0x0A, (byte) 0x1A, (byte) 0x0A
+            ] as byte[]
+
+            if (!Arrays.equals(signature, pngSignature)) {
+                throw new GradleException("Not a valid PNG file: ${icon}")
+            }
+        }
+
+        File names = layout.projectDirectory
+            .file("src/main/resources/${namesFile}")
+            .asFile
+        if (!names.isFile()) {
+            throw new GradleException("Missing editable names file: ${names}")
+        }
+
+        Properties values = new Properties()
+        names.withReader('UTF-8') { reader -> values.load(reader) }
+        requiredNameIds.each { String id ->
+            String value = values.getProperty(id)
+            if (value == null || value.isBlank()) {
+                throw new GradleException("Missing or blank icon name: ${id}")
+            }
+        }
     }
 }
 
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+def modJar = tasks.register('modJar', Jar) {
+    group = 'build'
+    description = 'Builds Command Pouch with the edited icon names and PNGs.'
+    dependsOn(tasks.named('validateEditableResources'))
+
+    archiveFileName = 'command-pouch-fabric-26.2-2.0.0-alpha.1.jar'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+
+    // Preserve all working compiled classes and untouched resources.
+    from(zipTree(baseModJar.asFile)) {
+        exclude('META-INF/MANIFEST.MF')
+        exclude("${iconDirectory}/**")
+        exclude(namesFile)
+        exclude('fabric.mod.json')
+    }
+
+    // Overlay only the resources edited in IntelliJ.
+    from(layout.projectDirectory.dir('src/main/resources'))
 }
 
-tasks.withType(JavaCompile).configureEach {
-    it.options.encoding = "UTF-8"
-    it.options.release = 25
+tasks.register('verifyModJar') {
+    group = 'verification'
+    description = 'Checks the finished mod JAR and editable resources.'
+    dependsOn(modJar)
+
+    doLast {
+        File output = modJar.get().archiveFile.get().asFile
+        if (!output.isFile()) {
+            throw new GradleException("JAR was not created: ${output}")
+        }
+
+        new JarFile(output).withCloseable { JarFile jar ->
+            [
+                'fabric.mod.json',
+                'com/kodari/commandpouch/CommandPouchClient.class',
+                'com/kodari/commandpouch/CommandPouchScreen.class',
+                'com/kodari/commandpouch/CommandPouchIconRenderer.class',
+                namesFile
+            ].each { String entry ->
+                if (jar.getEntry(entry) == null) {
+                    throw new GradleException("Built JAR is missing: ${entry}")
+                }
+            }
+
+            requiredIcons.each { String filename ->
+                String entry = "${iconDirectory}/${filename}"
+                if (jar.getEntry(entry) == null) {
+                    throw new GradleException("Built JAR is missing: ${entry}")
+                }
+            }
+        }
+
+        println "Verified JAR: ${output}"
+    }
 }
 
-java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+tasks.named('assemble') {
+    dependsOn(modJar)
 }
 
-processResources {
-    inputs.property "version", project.version
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version
+tasks.named('check') {
+    dependsOn(tasks.named('verifyModJar'))
+}
+
+tasks.register('whereIsMyJar') {
+    group = 'help'
+    description = 'Prints the output JAR location.'
+    doLast {
+        println layout.buildDirectory.file(
+            'libs/command-pouch-fabric-26.2-2.0.0-alpha.1.jar'
+        ).get().asFile
     }
 }
