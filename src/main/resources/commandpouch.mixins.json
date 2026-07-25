@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.kodari.commandpouch.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CommandPouchQuickAddScreenMixin",
+    "CommandPouchRadialIconPickerMixin",
+    "CommandPouchTemplateFieldAccessor",
+    "CommandPouchTemplateAutocompleteMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

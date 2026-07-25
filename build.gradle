@@ -1,29 +1,43 @@
 import java.util.jar.JarFile
 
-plugins {
-    id 'base'
+buildscript {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath "net.fabricmc:fabric-loom:${loom_version}"
+    }
 }
 
-group = 'com.kodari'
-version = '2.0.0-alpha'
+apply plugin: 'fabric-loom'
 
-/*
- * INTELLIJ-SAFE RESOURCE EDITOR
- *
- * No Fabric Loom, Minecraft mappings, or Java compilation is used here.
- * The included base JAR already contains the working direct-PNG renderer and
- * the one-time code patch that reads display names from icon_names.properties.
- *
- * You may safely edit:
- *   src/main/resources/assets/commandpouch/icon_names.properties
- *   src/main/resources/assets/commandpouch/textures/gui/icons/*.png
- */
+group = 'com.kodari'
+version = '2.1.0'
+
+base {
+    archivesName = 'command-pouch-2.1.0-patch'
+}
 
 def baseModJar = layout.projectDirectory.file(
     'base/Command-Pouch-1.1.0-alpha.11.3-editable-icon-names-base.jar'
 )
 def iconDirectory = 'assets/commandpouch/textures/gui/icons'
 def namesFile = 'assets/commandpouch/icon_names.properties'
+def replacementClasses = [
+    'com/kodari/commandpouch/CommandPouchClient.class',
+    'com/kodari/commandpouch/CommandPouchSettingsScreen.class',
+    'com/kodari/commandpouch/CommandPouchSettingsScreen$IntegerSliderWidget.class'
+]
+def addedPatchClassPatterns = [
+    'com/kodari/commandpouch/CommandPouchTemplateSuggestions*.class',
+    'com/kodari/commandpouch/CommandPouchTemplateValueSuggestions*.class',
+    'com/kodari/commandpouch/mixin/CommandPouchQuickAddScreenMixin.class',
+    'com/kodari/commandpouch/mixin/CommandPouchRadialIconPickerMixin*.class',
+    'com/kodari/commandpouch/mixin/CommandPouchTemplateFieldAccessor.class',
+    'com/kodari/commandpouch/mixin/CommandPouchTemplateAutocompleteMixin.class'
+]
 def requiredIcons = [
     'block.png', 'chest.png', 'coin.png', 'diamond.png',
     'heart.png', 'hourglass.png', 'key.png', 'lightning.png',
@@ -33,6 +47,30 @@ def requiredNameIds = [
     'auto', 'hourglass', 'lightning', 'sword', 'heart', 'diamond',
     'chest', 'star', 'key', 'coin', 'potion', 'block'
 ]
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://libraries.minecraft.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    modCompileOnly files(baseModJar.asFile)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
 
 tasks.register('validateEditableResources') {
     group = 'verification'
@@ -85,32 +123,40 @@ tasks.register('validateEditableResources') {
     }
 }
 
+def patchJar = tasks.named('remapJar')
+
 def modJar = tasks.register('modJar', Jar) {
     group = 'build'
-    description = 'Builds Command Pouch with the edited icon names and PNGs.'
-    dependsOn(tasks.named('validateEditableResources'))
+    description = 'Builds Command Pouch with keybind settings, Brigadier templates, radial icon editing, and exact Brigadier autocomplete.'
+    dependsOn(patchJar, tasks.named('validateEditableResources'))
 
-    archiveFileName = 'command-pouch-fabric-1.21.11-2.0.0-alpha.1.jar'
+    archiveFileName = 'command-pouch-fabric-1.21.11-2.1.0.jar'
     destinationDirectory = layout.buildDirectory.dir('libs')
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 
-    // Preserve all working compiled classes and untouched resources.
     from(zipTree(baseModJar.asFile)) {
         exclude('META-INF/MANIFEST.MF')
         exclude("${iconDirectory}/**")
         exclude(namesFile)
         exclude('fabric.mod.json')
+        replacementClasses.each { String entry -> exclude(entry) }
     }
 
-    // Overlay only the resources edited in IntelliJ.
+    from({
+        zipTree(patchJar.get().archiveFile.get().asFile)
+    }) {
+        replacementClasses.each { String entry -> include(entry) }
+        addedPatchClassPatterns.each { String entry -> include(entry) }
+    }
+
     from(layout.projectDirectory.dir('src/main/resources'))
 }
 
 tasks.register('verifyModJar') {
     group = 'verification'
-    description = 'Checks the finished mod JAR and editable resources.'
+    description = 'Checks the finished mod JAR, patched classes, and editable resources.'
     dependsOn(modJar)
 
     doLast {
@@ -122,13 +168,32 @@ tasks.register('verifyModJar') {
         new JarFile(output).withCloseable { JarFile jar ->
             [
                 'fabric.mod.json',
-                'com/kodari/commandpouch/CommandPouchClient.class',
                 'com/kodari/commandpouch/CommandPouchScreen.class',
                 'com/kodari/commandpouch/CommandPouchIconRenderer.class',
                 namesFile
             ].each { String entry ->
                 if (jar.getEntry(entry) == null) {
                     throw new GradleException("Built JAR is missing: ${entry}")
+                }
+            }
+
+            replacementClasses.each { String entry ->
+                if (jar.getEntry(entry) == null) {
+                    throw new GradleException("Built JAR is missing patched class: ${entry}")
+                }
+            }
+
+            [
+                'com/kodari/commandpouch/CommandPouchTemplateSuggestions.class',
+                'com/kodari/commandpouch/CommandPouchTemplateValueSuggestions.class',
+                'com/kodari/commandpouch/mixin/CommandPouchQuickAddScreenMixin.class',
+                'com/kodari/commandpouch/mixin/CommandPouchRadialIconPickerMixin.class',
+                'com/kodari/commandpouch/mixin/CommandPouchTemplateFieldAccessor.class',
+                'com/kodari/commandpouch/mixin/CommandPouchTemplateAutocompleteMixin.class',
+                'commandpouch.mixins.json'
+            ].each { String entry ->
+                if (jar.getEntry(entry) == null) {
+                    throw new GradleException("Built JAR is missing Brigadier template support: ${entry}")
                 }
             }
 
@@ -144,20 +209,33 @@ tasks.register('verifyModJar') {
     }
 }
 
+tasks.register('validateTemplateCommandPrefixes', JavaExec) {
+    group = 'verification'
+    description = 'Validates exact partial commands and context-safe fallbacks used by template autocomplete.'
+    dependsOn(tasks.named('testClasses'))
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.kodari.commandpouch.CommandPouchTemplateValueSuggestionsValidation'
+}
+
+tasks.named('test') {
+    // Prefix validation is a dependency-free Java main, not a JUnit suite.
+    failOnNoDiscoveredTests = false
+}
+
 tasks.named('assemble') {
     dependsOn(modJar)
 }
 
 tasks.named('check') {
     dependsOn(tasks.named('verifyModJar'))
+    dependsOn(tasks.named('validateTemplateCommandPrefixes'))
 }
 
 tasks.register('whereIsMyJar') {
     group = 'help'
-    description = 'Prints the output JAR location.'
+    description = 'Prints the final mod JAR location.'
+    dependsOn(modJar)
     doLast {
-        println layout.buildDirectory.file(
-            'libs/Command-Pouch-1.1.0-alpha.11.3-editable-icon-names.jar'
-        ).get().asFile
+        println modJar.get().archiveFile.get().asFile
     }
 }

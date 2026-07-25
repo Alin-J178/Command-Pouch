@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "commandpouch",
-  "version": "2.0.0-alpha",
+  "version": "2.1.0",
   "name": "Command Pouch",
   "description": "A client-side command menu with a redesigned radial interface, visual category icons, and command presets. Based on earlier Command Pouch code by Kodari. Version 2.0 redesign and development by Alin.",
   "authors": [
@@ -13,6 +13,9 @@
     "client": ["com.kodari.commandpouch.CommandPouchClient"],
     "modmenu": ["com.kodari.commandpouch.CommandPouchModMenu"]
   },
+  "mixins": [
+    "commandpouch.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.19.2",
     "minecraft": "~1.21.11",

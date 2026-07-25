@@ -1,1 +1,11 @@
-rootProject.name = 'CommandPouch-EditableIconNames'
+pluginManagement {
+    repositories {
+        maven {
+            name = "Fabric"
+            url = "https://maven.fabricmc.net/"
+        }
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'Command-Pouch-2.0.0-alpha.1-empty-template-fields-mixin-fix'
