@@ -31,6 +31,8 @@ Command Pouch is a client-side Fabric mod that lets players save commands and ru
 3. Place the Command Pouch `.jar` inside the Minecraft `mods` folder.
 4. Launch Minecraft and press `R`.
 
+https://modrinth.com/mod/command-pouch
+
 The keybind can be changed under:
 
 `Options > Controls > Key Binds`
